@@ -1,0 +1,118 @@
+%% system-overview-v1.mmd
+%% LTX-2 avatar generator: local browser over SSH to a Vast.ai H100 running Streamlit, FastAPI, LTX-2, and optional n8n. The deprecated LongCat path is shown in red.
+%% House palette from charts/README.md: dark fill, vivid stroke. Arrow color is the origin layer.
+%% linkStyle index N is edge N in the order below.
+
+flowchart TB
+  subgraph LOCAL["1 · Local machine and setup"]
+    BROWSER["Browser<br/>localhost 8501"]
+    SSH["SSH port forward<br/>8501 and 8000"]
+    SETUP["Setup script<br/>complete_ltx2_setup.sh"]
+  end
+
+  subgraph APP["2 · Vast.ai H100 · app services"]
+    LAUNCH["Launch script<br/>launch_ltx2.sh"]
+    UI["Streamlit UI<br/>frontend/app.py"]
+    API["FastAPI backend<br/>ltx2/api_server.py"]
+  end
+
+  subgraph FLOW["3 · Optional chat · n8n"]
+    N8N["n8n chat webhook<br/>path chat"]
+  end
+
+  subgraph GEN["4 · LTX-2 generation"]
+    PIPE["LTX-2 pipeline<br/>ltx_pipelines ti2vid_two_stages"]
+    FFMPEG["ffmpeg<br/>playback speed"]
+  end
+
+  subgraph STORE["5 · Instance storage"]
+    WEIGHTS["LTX-2 weights<br/>19B FP8 · Gemma · upscaler · LoRA"]
+    OUTS["outputs<br/>mp4 videos"]
+    TLOG["outputs training_logs<br/>simulated progress JSON"]
+    PHOTOS["avatar_clean<br/>face training photos"]
+  end
+
+  subgraph EXT["6 · External services"]
+    HF["Hugging Face<br/>model downloads"]
+    GH["GitHub<br/>repo and LTX-2 clones"]
+    OAI["OpenAI Chat<br/>node in n8n workflow"]
+  end
+
+  subgraph OLD["7 · Deprecated · legacy"]
+    LONGCAT["LongCat container<br/>old docker-compose path"]
+  end
+
+  subgraph LEGEND["Legend · node and arrow colors"]
+    direction LR
+    C_BLUE["Blue · local and setup"]
+    C_TEAL["Teal · app services"]
+    C_ORANGE["Orange · n8n"]
+    C_GREEN["Green · LTX-2 runtime"]
+    C_AMBER["Amber · instance storage"]
+    C_PURPLE["Purple · external"]
+    C_RED["Red · deprecated"]
+  end
+
+  BROWSER --> SSH
+  SSH -->|forwards 8501 and 8000| UI
+  SETUP -->|clone LTX-2| GH
+  SETUP -->|download models| HF
+  HF -->|model files| WEIGHTS
+  LAUNCH -->|starts| UI
+  LAUNCH -->|starts| API
+  LAUNCH -->|starts| N8N
+  UI -->|generate and status| API
+  UI -->|chat turn| N8N
+  UI -->|video playback| BROWSER
+  API -->|runs subprocess| PIPE
+  API -->|save photos| PHOTOS
+  API -->|training status| UI
+  API -->|simulated training| TLOG
+  N8N -->|chat model| OAI
+  N8N -.->|legacy text workflow| LONGCAT
+  WEIGHTS -->|loaded by| PIPE
+  OUTS -->|download via API| API
+  PIPE -->|raw video| FFMPEG
+  PIPE -->|saves mp4| OUTS
+  FFMPEG -->|speed fix| OUTS
+
+  style BROWSER fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style SSH fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style SETUP fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style LAUNCH fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style UI fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style API fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style N8N fill:#7c2d12,stroke:#fb923c,color:#ffedd5,stroke-width:2px
+  style PIPE fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style FFMPEG fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style WEIGHTS fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style OUTS fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style TLOG fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style PHOTOS fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style HF fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style GH fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style OAI fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style LONGCAT fill:#7f1d1d,stroke:#f87171,color:#fee2e2,stroke-width:2px
+  style C_BLUE fill:#1e3a5f,stroke:#60a5fa,color:#e0f2fe,stroke-width:2px
+  style C_TEAL fill:#134e4a,stroke:#2dd4bf,color:#ccfbf1,stroke-width:2px
+  style C_ORANGE fill:#7c2d12,stroke:#fb923c,color:#ffedd5,stroke-width:2px
+  style C_GREEN fill:#14532d,stroke:#4ade80,color:#dcfce7,stroke-width:2px
+  style C_AMBER fill:#78350f,stroke:#fbbf24,color:#fef3c7,stroke-width:2px
+  style C_PURPLE fill:#3b0764,stroke:#c084fc,color:#f3e8ff,stroke-width:2px
+  style C_RED fill:#7f1d1d,stroke:#f87171,color:#fee2e2,stroke-width:2px
+
+  style LOCAL fill:#0c1a2e,stroke:#60a5fa,color:#e0f2fe
+  style APP fill:#042f2e,stroke:#2dd4bf,color:#ccfbf1
+  style FLOW fill:#431407,stroke:#fb923c,color:#ffedd5
+  style GEN fill:#052e16,stroke:#4ade80,color:#dcfce7
+  style STORE fill:#451a03,stroke:#fbbf24,color:#fef3c7
+  style EXT fill:#2e1065,stroke:#c084fc,color:#f3e8ff
+  style OLD fill:#450a0a,stroke:#f87171,color:#fee2e2
+  style LEGEND fill:#1f2937,stroke:#6b7280,color:#e5e7eb
+
+  linkStyle 0,1,2,3 stroke:#60a5fa,stroke-width:2px
+  linkStyle 4 stroke:#c084fc,stroke-width:2px
+  linkStyle 5,6,7,8,9,10,11,12,13,14 stroke:#2dd4bf,stroke-width:2px
+  linkStyle 15,16 stroke:#fb923c,stroke-width:2px
+  linkStyle 17,18 stroke:#fbbf24,stroke-width:2px
+  linkStyle 19,20,21 stroke:#4ade80,stroke-width:2px
